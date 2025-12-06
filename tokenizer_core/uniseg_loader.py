@@ -1,22 +1,4 @@
-"""
-UniSeg Data Loader
 
-Loads morpheme boundaries,prefixes, and suffixes from UniSegments JSONL files.
-This module provides the data foundation for all morpheme-based rewards in the tokenizer.
-
-Usage:
-    from tokenizer_core.uniseg_loader import UniSegLoader
-    
-    loader = UniSegLoader("data/uniseg_word_segments")
-    loader.load_language("en")
-    
-    # Get boundaries for a word
-    bounds = loader.get_boundaries("walking","en")  # {4}
-    
-    # Get affixes
-    prefixes = loader.get_prefixes("en")  # {'un', 're', 'pre',...}
-    suffixes=loader.get_suffixes("en")  # {'ing', 'ed', 'er',...}
-"""
 import json
 from pathlib import Path
 from typing import Dict,Set, Optional,Tuple, List
@@ -36,40 +18,14 @@ class UniSegData:
         return self.word_count > 0
 
 class UniSegLoader:
-    """Loader for UniSegments JSONL data files."""
+
 
     def is_morpheme_aligned(self, wor: str, sta: int,end: int, lan: str) -> bool:
-        """Check if a span (start, end) is morpheme-aligned.
-        
-        A span is aligned if BOTH start and end are at valid boundary positions.
-        
-        Args:
-            word: The full word
-            start: Start position of span
-            end: End position of span
-            lang: Language code
-            
-        Returns:
-            True if both boundaries are valid
-        """
+
         val=self.get_valid_positions(wor, lan)
         return sta in val and end in val
 
     def get_valid_positions(self,wor: str,lan: str) -> Set[int]:
-        """Get all valid boundary positions for a word.
-        
-        This includes:
-        - Position 0 (word start)
-        - Position len(word) (word end)
-        - Internal morpheme boundaries from UniSeg
-        
-        Args:
-            word: The word to check
-            lang: Language code
-            
-        Returns:
-            Set of valid boundary positions
-        """
         pos = {0, len(wor)}
         bou = self.get_boundaries(wor, lan)
         if bou:
@@ -77,15 +33,6 @@ class UniSegLoader:
         return pos
 
     def word_to_morphemes(self,wor: str, lan: str) -> Optional[List[str]]:
-        """Split a word into its morphemes based on UniSeg boundaries.
-        
-        Args:
-            word: The word to split
-            lang: Language code
-            
-        Returns:
-            List of morpheme strings, or None if word not in database
-        """
         bou=self.get_boundaries(wor,lan)
         if bou is None:
             return None
@@ -99,17 +46,13 @@ class UniSegLoader:
         return mor
 
     def _load_jsonl_file(self, pat: Path,dat: UniSegData) -> None:
-        """Load a single JSONL file into the data container."""
-        try:
-            with pat.open('r', encoding='utf-8') as f:
-                for lin in f:
-                    try:
-                        rec = json.loads(lin)
-                        self._process_record(rec, dat)
-                    except (json.JSONDecodeError,KeyError,ValueError):
-                        continue
-        except Exception:
-            pass
+
+        with pat.open('r', encoding='utf-8') as f:
+            for lin in f:
+                rec = json.loads(lin)
+                self._process_record(rec, dat)
+
+
 
     def _process_record(self, rec: dict, dat: UniSegData) -> None:
         """Process a single JSONL record."""
@@ -139,15 +82,6 @@ class UniSegLoader:
                 dat.stems.add(mor)
 
     def get_boundaries(self,wor: str,lan: str) -> Optional[Set[int]]:
-        """Get morpheme boundaries for a word.
-        
-        Args:
-            word: The word to look up
-            lang: Language code
-            
-        Returns:
-            Set of boundary positions, or None if not found
-        """
         if lan not in self._loaded_langs:
             self.load_language(lan)
         dat = self._data.get(lan)
@@ -156,14 +90,6 @@ class UniSegLoader:
         return dat.boundaries.get(wor.lower())
 
     def load_language(self, lan: str) -> bool:
-        """Load UniSeg data for a language from JSONL files.
-        
-        Args:
-            lang: ISO 639-1 language code (e.g.,'en','de')
-            
-        Returns:
-            True if data was loaded successfully
-        """
         if lan in self._loaded_langs:
             return lan in self._data
         self._loaded_langs.add(lan)
@@ -184,7 +110,6 @@ class UniSegLoader:
         return False
 
     def _get_lang_dir(self,lan: str) -> Optional[Path]:
-        """Get the directory path for a language."""
         if self.root is None:
             return None
         lan_3 = LANG_CODE_MAP.get(lan, lan)
@@ -195,7 +120,6 @@ class UniSegLoader:
         return None
 
     def get_prefixes(self,lan: str) -> Set[str]:
-        """Get all prefixes extracted from UniSeg for a language."""
         if lan not in self._loaded_langs:
             self.load_language(lan)
         dat=self._data.get(lan)
